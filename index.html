@@ -74,30 +74,15 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
     <button class="btn btn-white" onclick="location.reload()">Ver Ranking</button>
   </div>
 </div>
-<iframe name="hiddenFrame" id="hiddenFrame" style="display:none"></iframe>
 <script>
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzYGolAqht7ZGlR3kQ_5Qr08LUcZyLp5R0nBUC7YlqT5dbUjh6HFAT26N9usmPEwXZPcg/exec";
-
-// ===== CAMBIA ESTO EL 3 DE DICIEMBRE =====
 const MODO_TEST = true;
 let forzarCierreTest = false;
 
-// ===== ENVIO SEGURO PARA APPS SCRIPT =====
-function enviarASheet(payload){
-  return new Promise((resolve)=>{
-    const form = document.createElement('form');
-    form.method = 'POST';
-    form.action = SCRIPT_URL;
-    form.target = 'hiddenFrame';
-    form.style.display = 'none';
-    const input = document.createElement('input');
-    input.name = 'data';
-    input.value = JSON.stringify(payload);
-    form.appendChild(input);
-    document.body.appendChild(form);
-    form.submit();
-    setTimeout(()=>{ form.remove(); resolve(); }, 1500);
-  });
+// ENVIO POR GET - es el que si funciona
+async function enviarASheet(payload){
+  const url = SCRIPT_URL + '?tipoConcurso=' + encodeURIComponent(payload.tipoConcurso) + '&nombre=' + encodeURIComponent(payload.nombre) + '&puntaje=' + encodeURIComponent(payload.puntaje) + '&fecha=' + encodeURIComponent(payload.fecha) + '&t=' + Date.now();
+  await fetch(url);
 }
 
 const PREGUNTAS = [
