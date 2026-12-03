@@ -216,12 +216,12 @@ async function loadRanking(forzarGanadores=false){
     const r=await fetch(SCRIPT_URL+'?concurso=dia3&t='+Date.now());
     let data=await r.json(); if(data.data) data=data.data;
     if(!Array.isArray(data)) return;
-    const todos = data.filter(x=>x.nombre||x.Nombre).sort((a,b)=>(b.puntaje||b.Puntaje||0)-(a.puntaje||a.Puntaje||0));
+    const todos = data.filter(x=>x.nombre||x.Nombre).sort((a,b)=>(b.puntaje ?? b.Puntaje ?? 0)-(a.puntaje ?? a.Puntaje ?? 0));
     if(todos.length===0) return;
     const mostrarGanadores = forzarGanadores || estadoConcurso()==='CERRADO';
     if(!mostrarGanadores){
       const top=todos.slice(0,5);
-      document.getElementById('ranking').innerHTML='<h4>🏆 Ranking en vivo (Top 5)</h4>'+top.map((x,i)=>`<div class="leader"><span>${i+1}. ${x.nombre||x.Nombre}</span><b>${x.puntaje||x.Puntaje} pts</b></div>`).join('');
+      document.getElementById('ranking').innerHTML='<h4>🏆 Ranking en vivo (Top 5)</h4>'+top.map((x,i)=>`<div class="leader"><span>${i+1}. ${x.nombre||x.Nombre}</span><b>${x.puntaje ?? x.Puntaje ?? 0} pts</b></div>`).join('');
       document.getElementById('ganadoresFull').innerHTML='';
     } else {
       const medallas=['🥇','🥈','🥉'];
@@ -229,7 +229,7 @@ async function loadRanking(forzarGanadores=false){
         const cls = i===0?'top1':i===1?'top2':i===2?'top3':'';
         const medalla = i<3 ? medallas[i] : `${i+1}.`;
         const estado = (x.estado||x.Estado)==='JUGANDO' ? ' (no guardó)' : '';
-        return `<div class="leader ${cls}"><span><span class="badge">${medalla}</span> ${x.nombre||x.Nombre}${estado}</span><b>${x.puntaje||x.Puntaje} pts</b></div>`;
+        return `<div class="leader ${cls}"><span><span class="badge">${medalla}</span> ${x.nombre||x.Nombre}${estado}</span><b>${x.puntaje ?? x.Puntaje ?? 0} pts</b></div>`;
       }).join('') + `<p style="text-align:center;color:#888;font-size:12px;margin-top:15px">Total participantes: ${todos.length}</p>`;
       document.getElementById('ranking').innerHTML='';
     }
