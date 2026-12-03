@@ -57,7 +57,7 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
     <span>🎵 Musica - Benny Hill Show - Jorge Rojas</span>
     <button id="btnMusica" onclick="toggleMusica()">▶️ Play</button>
   </div>
-  <audio id="audioMusica" loop preload="auto">
+  <audio id="audioMusica" loop preload="auto" playsinline>
     <source src="benny.mp3" type="audio/mpeg">
   </audio>
   <div class="countdown" id="countdown">⏰ Cargando...</div>
@@ -107,23 +107,64 @@ const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxfaJR_-x8xpQfNVl0QY
 const MODO_TEST = true;
 let forzarCierreTest = false;
 let musicaSonando = false;
+let musicaIntentada = false;
 
-// MUSICA - Benny Hill Show - Jorge Rojas
+// === MUSICA - Suena a la PRIMERA interacción ===
+function sonarMusica(){
+  if(musicaSonando) return true;
+  const audio = document.getElementById('audioMusica');
+  const btn = document.getElementById('btnMusica');
+  audio.volume = 1;
+  audio.muted = false;
+  const p = audio.play();
+  if(p !== undefined){
+    p.then(()=>{
+      musicaSonando = true;
+      musicaIntentada = true;
+      btn.textContent = '⏸️ Pausa';
+      btn.classList.add('pausado');
+      // Ya sonó, quitamos los listeners de primera interacción
+      quitarListenersPrimera();
+    }).catch(()=>{
+      // Aún bloqueado, seguimos esperando el siguiente toque
+      musicaIntentada = false;
+    });
+  }
+  return false;
+}
+function quitarListenersPrimera(){
+  ['pointerdown','touchstart','click','keydown'].forEach(ev=>{
+    document.removeEventListener(ev, sonarMusica, true);
+  });
+}
+// Apenas toques cualquier parte, suena. Esto es lo que desbloquea el audio en celular.
+['pointerdown','touchstart','click','keydown'].forEach(ev=>{
+  document.addEventListener(ev, sonarMusica, true);
+});
+
 function toggleMusica(){
   const audio = document.getElementById('audioMusica');
   const btn = document.getElementById('btnMusica');
   if(!musicaSonando){
-    audio.play().catch(()=>{ alert('Dale de nuevo a Play para activar la música'); });
-    musicaSonando = true;
-    btn.textContent = '⏸️ Pausa';
-    btn.classList.add('pausado');
+    sonarMusica();
+    // Si el navegador lo bloqueó, al menos intentamos de nuevo al tocar el botón
+    setTimeout(()=>{ if(!musicaSonando) alert('Si no suena, sube el volumen y vuelve a tocar ▶️ Play'); }, 500);
   } else {
     audio.pause();
     musicaSonando = false;
     btn.textContent = '▶️ Play';
     btn.classList.remove('pausado');
+    // Si pausó, volvemos a escuchar la primera interacción para reanudar
+    ['pointerdown','touchstart','click','keydown'].forEach(ev=>{
+      document.addEventListener(ev, sonarMusica, true);
+    });
   }
 }
+// Diagnóstico: si el mp3 no carga, avisa en consola y en el botón
+document.getElementById('audioMusica').addEventListener('error', ()=>{
+  document.getElementById('btnMusica').textContent = '⚠️ MP3 no encontrado';
+  console.log('ERROR: no se pudo cargar benny.mp3, revisa que esté en la misma carpeta que index.html');
+}, true);
 
 // NIEVE CAYENDO
 (function(){
@@ -230,6 +271,8 @@ actualizarCountdown();
 
 let nombre="", idx=0, score=0, timer;
 document.getElementById('btnStart').onclick = async ()=>{
+  // ¡IMPORTANTE! Sonar ANTES de cualquier await, dentro del mismo click
+  sonarMusica();
   if(estadoConcurso()!=='ABIERTO'){ alert('Solo se puede jugar el 3 de Diciembre hasta las 6:00 PM'); return; }
   nombre = document.getElementById('nombre').value.trim();
   if(nombre.length<3){ document.getElementById('msg1').textContent='Escribe tu nombre completo'; return; }
@@ -256,8 +299,6 @@ document.getElementById('btnStart').onclick = async ()=>{
   document.getElementById('s1').classList.remove('active');
   document.getElementById('s2').classList.add('active');
   idx=0; score=0; showQ();
-  const audio = document.getElementById('audioMusica');
-  if(!musicaSonando){ audio.play().catch(()=>{}); musicaSonando=true; document.getElementById('btnMusica').textContent='⏸️ Pausa'; document.getElementById('btnMusica').classList.add('pausado'); }
 };
 function showQ(){
   if(estadoConcurso()!=='ABIERTO'){ alert('⏰ Se acabó el tiempo'); location.reload(); return; }
@@ -286,6 +327,7 @@ function endGame(){
   document.getElementById('finalMsg').textContent= score===100 ? '¡PERFECTO! ¡Eres el ganador! 🎅' : score>=60 ? '¡Muy bien! 🎄' : score>=40 ? '¡Buen intento! ❄️' : '¡Gracias por participar! ⛄';
 }
 document.getElementById('btnSave').onclick = async ()=>{
+  sonarMusica();
   if(estadoConcurso()!=='ABIERTO'){ alert('⏰ El concurso ya cerró.'); return; }
   const btn=document.getElementById('btnSave'); btn.disabled=true; btn.textContent='Guardando...';
   const payload={tipoConcurso:'DIA3_ACTUALIZAR', nombre:nombre, puntaje:score, fecha:new Date().toLocaleString('es-PE',{timeZone:'America/Lima'})};
