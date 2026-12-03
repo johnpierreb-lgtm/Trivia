@@ -49,10 +49,7 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
     <p>❄️ La Valeta • Advent Calendar • Solo 3 de Diciembre - Hasta las 6:00 PM ❄️</p>
   </div>
   <div class="countdown" id="countdown">⏰ Cargando...</div>
-
-  <!-- MUSICA OCULTA - suena sola, sin barra visible -->
   <audio id="audioMusica" loop preload="auto" playsinline style="display:none"></audio>
-
   <div class="screen active" id="s1">
     <div id="bloqueoHora" style="display:none;text-align:center">
       <h2 id="tituloBloqueo">⏰ ¡Concurso Terminado!</h2>
@@ -70,10 +67,11 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
       <div class="aviso-respuestas" id="avisoRespuestasInicio">🔒 Las respuestas se podrán ver cuando finalice el concurso, a las 6:00 PM.</div>
       <p id="msg1" style="color:#C1272D;font-weight:700;text-align:center;margin-top:10px"></p>
     </div>
-    <div id="ranking" style="margin-top:20px"></div>
+    <div id="ranking" style="margin-top:20px">
+      <div style="text-align:center;padding:15px;background:#F2F6FC;border-radius:12px"><b>🔒 Ranking oculto</b><br><span style="color:#666;font-size:13px">El ranking se revelará cuando termine el concurso, hoy a las 6:00 PM.</span></div>
+    </div>
     <div id="ganadoresFull" style="margin-top:20px"></div>
   </div>
-
   <div class="screen" id="s2">
     <div class="score-box"><span id="qNum">1/10</span><span id="score">0 pts</span></div>
     <div class="timer"><div class="timer-bar" id="timerBar"></div></div>
@@ -81,7 +79,6 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
     <div id="opciones"></div>
     <p style="text-align:center;color:#888;font-size:12px;margin-top:10px">⏱️ 5 segundos por pregunta • 10 pts por acierto ❄️</p>
   </div>
-
   <div class="screen" id="s3">
     <h2 style="text-align:center">🎄 ¡Gracias por jugar! 🎄</h2>
     <h2 style="text-align:center" id="finalScore">0 pts</h2>
@@ -96,8 +93,6 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
 <script>
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxfaJR_-x8xpQfNVl0QYj-s0GSJlKv2EN0doGw91SR_9LwLlvRy6hoo_ecdWqJJeznSjg/exec";
 const MODO_TEST = false;
-
-// === MUSICA OCULTA - USA TU NOMBRE REAL DE ARCHIVO ===
 let musicaSonando = false;
 const RUTAS_MP3 = [
   'https://raw.githubusercontent.com/johnbarandiaran/concurso-dia3/main/Musica%20-%20Benny%20Hill%20Show%20-%20Jorge%20Rojas.mp3',
@@ -116,22 +111,16 @@ document.getElementById('audioMusica').addEventListener('error', ()=>{
   cargarMusica();
   if(musicaSonando) sonarMusica();
 }, true);
-
 function sonarMusica(){
   if(musicaSonando) return;
   const audio = document.getElementById('audioMusica');
   audio.volume = 1;
   audio.muted = false;
-  audio.play().then(()=>{
-    musicaSonando = true;
-  }).catch(()=>{});
+  audio.play().then(()=>{ musicaSonando = true; }).catch(()=>{});
 }
-// Suena al primer toque en cualquier parte
 ['pointerdown','touchstart','click','keydown'].forEach(ev=>{
   document.addEventListener(ev, sonarMusica, true);
 });
-
-// NIEVE CAYENDO
 (function(){
   const cont = document.getElementById('nieve');
   const copos = ['❄','❅','❆','•','❄'];
@@ -147,12 +136,12 @@ function sonarMusica(){
     cont.appendChild(s);
   }
 })();
-
 async function enviarASheet(payload){
-  const url = SCRIPT_URL + '?tipoConcurso=' + encodeURIComponent(payload.tipoConcurso) + '&nombre=' + encodeURIComponent(payload.nombre) + '&puntaje=' + encodeURIComponent(payload.puntaje) + '&fecha=' + encodeURIComponent(payload.fecha) + '&t=' + Date.now();
-  await fetch(url);
+  try{
+    const url = SCRIPT_URL + '?tipoConcurso=' + encodeURIComponent(payload.tipoConcurso) + '&nombre=' + encodeURIComponent(payload.nombre) + '&puntaje=' + encodeURIComponent(payload.puntaje) + '&fecha=' + encodeURIComponent(payload.fecha) + '&t=' + Date.now();
+    fetch(url, {mode:'no-cors', keepalive:true}).catch(()=>{});
+  }catch(e){}
 }
-
 const PREGUNTAS = [
   {q:"1. ¿Qué exfutbolista es embajador de Betsafe?", o:["Claudio Pizarro","Ronaldinho","Cuto Guadalupe","Diego Penny"], c:3, t:5},
   {q:"2. ¿Cómo se llama el juego de Jazmín Pinedo?", o:["20 Bulky Fruits","10 Bulky Fruits","30 Bulky Fruits","40 Bulky Fruits"], c:0, t:5},
@@ -165,39 +154,24 @@ const PREGUNTAS = [
   {q:"9. ¿Cuántas personas conforman el equipo de Latam Verification?", o:["4 personas","7 personas","8 personas","9 personas"], c:1, t:5},
   {q:"10. ¿Cuántos agentes tenemos actualmente en el equipo de Loyalty?", o:["8 personas","7 personas","6 personas","9 personas"], c:3, t:5},
 ];
-
 function actualizarVisibilidadRespuestas(){
   const cerrado = estadoConcurso() === 'CERRADO';
-  document.querySelectorAll('.btn-respuestas').forEach(b=>{
-    b.style.display = cerrado ? 'block' : 'none';
-  });
+  document.querySelectorAll('.btn-respuestas').forEach(b=>{ b.style.display = cerrado ? 'block' : 'none'; });
   const avisoInicio = document.getElementById('avisoRespuestasInicio');
   const avisoFinal = document.getElementById('avisoRespuestasFinal');
   if(avisoInicio) avisoInicio.style.display = cerrado ? 'none' : 'block';
   if(avisoFinal) avisoFinal.style.display = cerrado ? 'none' : 'block';
   if(!cerrado){
-    ['respuestasInicio','respuestasInicio2','respuestasFinal'].forEach(id=>{
-      const el = document.getElementById(id);
-      if(el) el.innerHTML = '';
-    });
+    ['respuestasInicio','respuestasInicio2','respuestasFinal'].forEach(id=>{ const el = document.getElementById(id); if(el) el.innerHTML = ''; });
   }
 }
-
 function mostrarRespuestas(idContenedor){
-  if(estadoConcurso() !== 'CERRADO'){
-    alert('🔒 Las respuestas solo se podrán ver cuando finalice el concurso, a las 6:00 PM.');
-    return;
-  }
+  if(estadoConcurso() !== 'CERRADO'){ alert('🔒 Las respuestas solo se podrán ver cuando finalice el concurso, a las 6:00 PM.'); return; }
   const el = document.getElementById(idContenedor);
   if(el.innerHTML !== ''){ el.innerHTML = ''; return; }
-  el.innerHTML = '<h3 style="text-align:center;margin-top:15px">📖 Todas las Respuestas Correctas 🎄</h3>' + PREGUNTAS.map(p=>{
-    return `<div class="respuesta"><b>${p.q}</b><br><span class="correcta">✅ ${p.o[p.c]}</span></div>`;
-  }).join('');
+  el.innerHTML = '<h3 style="text-align:center;margin-top:15px">📖 Todas las Respuestas Correctas 🎄</h3>' + PREGUNTAS.map(p=>{ return `<div class="respuesta"><b>${p.q}</b><br><span class="correcta">✅ ${p.o[p.c]}</span></div>`; }).join('');
 }
-
-function horaPeru(){
-  return new Date(new Date().toLocaleString('en-US',{timeZone:'America/Lima'}));
-}
+function horaPeru(){ return new Date(new Date().toLocaleString('en-US',{timeZone:'America/Lima'})); }
 function estadoConcurso(){
   if(MODO_TEST) return 'ABIERTO';
   const h = horaPeru();
@@ -235,7 +209,6 @@ function actualizarCountdown(){
 }
 setInterval(actualizarCountdown, 1000);
 actualizarCountdown();
-
 let nombre="", idx=0, score=0, timer;
 document.getElementById('btnStart').onclick = async ()=>{
   sonarMusica();
@@ -248,16 +221,17 @@ document.getElementById('btnStart').onclick = async ()=>{
   }
   document.getElementById('msg1').textContent='Verificando...';
   try{
-    const r = await fetch(SCRIPT_URL + '?concurso=dia3&check='+encodeURIComponent(nombre)+'&t='+Date.now());
+    const controller = new AbortController();
+    const timeout = setTimeout(()=>controller.abort(), 3000);
+    const r = await fetch(SCRIPT_URL + '?concurso=dia3&check='+encodeURIComponent(nombre)+'&t='+Date.now(), {signal: controller.signal});
+    clearTimeout(timeout);
     const d = await r.json();
     if(d.existe){ document.getElementById('msg1').textContent='❌ Este nombre ya participó. Solo 1 vez.'; return; }
     if(d.no_abre || d.cerrado){ document.getElementById('msg1').textContent='⏰ Fuera de horario: Solo 3 Dic hasta 6 PM.'; return; }
-  }catch(e){}
-  document.getElementById('msg1').textContent='Bloqueando tu intento...';
+  }catch(e){ console.log('Verificación falló, se deja jugar igual'); }
+  document.getElementById('msg1').textContent='¡Vamos!';
   localStorage.setItem('dia3_bloqueado', nombre);
-  try{
-    await enviarASheet({tipoConcurso:'DIA3_INICIO', nombre:nombre, puntaje:0, fecha:new Date().toLocaleString('es-PE',{timeZone:'America/Lima'})});
-  }catch(e){}
+  enviarASheet({tipoConcurso:'DIA3_INICIO', nombre:nombre, puntaje:0, fecha:new Date().toLocaleString('es-PE',{timeZone:'America/Lima'})});
   document.getElementById('s1').classList.remove('active');
   document.getElementById('s2').classList.add('active');
   idx=0; score=0; showQ();
@@ -294,20 +268,22 @@ document.getElementById('btnSave').onclick = async ()=>{
   if(estadoConcurso()!=='ABIERTO'){ alert('⏰ El concurso ya cerró.'); return; }
   const btn=document.getElementById('btnSave'); btn.disabled=true; btn.textContent='Guardando...';
   const payload={tipoConcurso:'DIA3_ACTUALIZAR', nombre:nombre, puntaje:score, fecha:new Date().toLocaleString('es-PE',{timeZone:'America/Lima'})};
-  try{ await enviarASheet(payload); alert('✅ Puntaje guardado.'); location.reload(); }
+  try{ enviarASheet(payload); alert('✅ Puntaje guardado.'); setTimeout(()=>location.reload(), 500); }
   catch(e){ alert('Error'); btn.disabled=false; }
 };
 async function loadRanking(forzarGanadores=false){
   try{
-    const r=await fetch(SCRIPT_URL+'?concurso=dia3&t='+Date.now());
+    const controller = new AbortController();
+    const timeout = setTimeout(()=>controller.abort(), 4000);
+    const r=await fetch(SCRIPT_URL+'?concurso=dia3&t='+Date.now(), {signal: controller.signal});
+    clearTimeout(timeout);
     let data=await r.json(); if(data.data) data=data.data;
     if(!Array.isArray(data)) return;
     const todos = data.filter(x=>x.nombre||x.Nombre).sort((a,b)=>(b.puntaje ?? b.Puntaje ?? 0)-(a.puntaje ?? a.Puntaje ?? 0));
     if(todos.length===0) return;
     const mostrarGanadores = forzarGanadores || estadoConcurso()==='CERRADO';
     if(!mostrarGanadores){
-      const top=todos.slice(0,5);
-      document.getElementById('ranking').innerHTML='<h4>🏆 Ranking en vivo (Top 5)</h4>'+top.map((x,i)=>`<div class="leader"><span>${i+1}. ${x.nombre||x.Nombre}</span><b>${x.puntaje ?? x.Puntaje ?? 0} pts</b></div>`).join('');
+      document.getElementById('ranking').innerHTML = '<div style="text-align:center;padding:15px;background:#F2F6FC;border-radius:12px;margin-top:15px"><b>🔒 Ranking oculto</b><br><span style="color:#666;font-size:13px">El ranking se revelará cuando termine el concurso, hoy a las 6:00 PM.</span></div>';
       document.getElementById('ganadoresFull').innerHTML='';
     } else {
       const medallas=['🥇','🥈','🥉'];
