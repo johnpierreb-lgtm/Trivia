@@ -42,7 +42,6 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
 .musica-bar{background:#0F1E3D;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-size:13px;font-weight:700}
 .musica-bar button{background:#C1272D;color:#fff;border:none;padding:8px 14px;border-radius:20px;font-weight:800;cursor:pointer;font-size:13px}
 .musica-bar button.pausado{background:#1E7A4C}
-.musica-bar button.error{background:#FF8C00}
 </style>
 </head>
 <body>
@@ -58,7 +57,7 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
     <span>🎵 Musica - Benny Hill Show - Jorge Rojas</span>
     <button id="btnMusica" onclick="toggleMusica()">▶️ Play</button>
   </div>
-  <audio id="audioMusica" loop preload="auto" playsinline></audio>
+  <audio id="audioMusica" src="https://raw.githubusercontent.com/johnbarandiaran/concurso-dia3/main/Musica%20-%20Benny%20Hill%20Show%20-%20Jorge%20Rojas.mp3" loop preload="auto" playsinline></audio>
   <div class="countdown" id="countdown">⏰ Cargando...</div>
 
   <div class="screen active" id="s1">
@@ -107,56 +106,18 @@ const MODO_TEST = true;
 let forzarCierreTest = false;
 let musicaSonando = false;
 
-// === MUSICA - CATBOX - TU LINK REAL ===
-const RUTAS_MP3 = [
-  'https://files.catbox.moe/zuvx6j.mp3',
-  'https://raw.githubusercontent.com/johnbarandiaran/concurso-dia3/main/benny.mp3',
-  'benny.mp3'
-];
-let indiceRuta = 0;
-let rutaActual = '';
-
-function probarRutaMP3(){
-  const audio = document.getElementById('audioMusica');
-  if(indiceRuta >= RUTAS_MP3.length){
-    const btn = document.getElementById('btnMusica');
-    btn.textContent = '⚠️ MP3 no encontrado';
-    btn.classList.add('error');
-    return;
-  }
-  rutaActual = RUTAS_MP3[indiceRuta];
-  audio.src = rutaActual;
-  audio.load();
-}
-probarRutaMP3();
-
-document.getElementById('audioMusica').addEventListener('error', ()=>{
-  indiceRuta++;
-  probarRutaMP3();
-}, true);
-document.getElementById('audioMusica').addEventListener('canplay', ()=>{
-  document.getElementById('btnMusica').textContent = '▶️ Play';
-  document.getElementById('btnMusica').classList.remove('error');
-});
-
 function sonarMusica(){
-  if(musicaSonando) return true;
+  if(musicaSonando) return;
   const audio = document.getElementById('audioMusica');
   const btn = document.getElementById('btnMusica');
-  if(!audio.src){ probarRutaMP3(); return false; }
   audio.volume = 1;
   audio.muted = false;
-  const p = audio.play();
-  if(p !== undefined){
-    p.then(()=>{
-      musicaSonando = true;
-      btn.textContent = '⏸️ Pausa';
-      btn.classList.add('pausado');
-      btn.classList.remove('error');
-      quitarListenersPrimera();
-    }).catch(()=>{});
-  }
-  return false;
+  audio.play().then(()=>{
+    musicaSonando = true;
+    btn.textContent = '⏸️ Pausa';
+    btn.classList.add('pausado');
+    quitarListenersPrimera();
+  }).catch(()=>{});
 }
 function quitarListenersPrimera(){
   ['pointerdown','touchstart','click','keydown'].forEach(ev=>{
@@ -166,17 +127,11 @@ function quitarListenersPrimera(){
 ['pointerdown','touchstart','click','keydown'].forEach(ev=>{
   document.addEventListener(ev, sonarMusica, true);
 });
-
 function toggleMusica(){
   const audio = document.getElementById('audioMusica');
   const btn = document.getElementById('btnMusica');
-  if(btn.textContent.includes('no encontrado')){
-    alert('No encontré el MP3.');
-    return;
-  }
   if(!musicaSonando){
     sonarMusica();
-    setTimeout(()=>{ if(!musicaSonando) alert('Si no suena, sube el volumen y vuelve a tocar ▶️ Play'); }, 600);
   } else {
     audio.pause();
     musicaSonando = false;
@@ -187,8 +142,6 @@ function toggleMusica(){
     });
   }
 }
-
-// NIEVE CAYENDO
 (function(){
   const cont = document.getElementById('nieve');
   const copos = ['❄','❅','❆','•','❄'];
@@ -204,12 +157,10 @@ function toggleMusica(){
     cont.appendChild(s);
   }
 })();
-
 async function enviarASheet(payload){
   const url = SCRIPT_URL + '?tipoConcurso=' + encodeURIComponent(payload.tipoConcurso) + '&nombre=' + encodeURIComponent(payload.nombre) + '&puntaje=' + encodeURIComponent(payload.puntaje) + '&fecha=' + encodeURIComponent(payload.fecha) + '&t=' + Date.now();
   await fetch(url);
 }
-
 const PREGUNTAS = [
   {q:"1. ¿Qué exfutbolista es embajador de Betsafe?", o:["Claudio Pizarro","Ronaldinho","Cuto Guadalupe","Diego Penny"], c:3, t:5},
   {q:"2. ¿Cómo se llama el juego de Jazmín Pinedo?", o:["20 Bulky Fruits","10 Bulky Fruits","30 Bulky Fruits","40 Bulky Fruits"], c:0, t:5},
@@ -222,7 +173,6 @@ const PREGUNTAS = [
   {q:"9. ¿Cuántas personas conforman el equipo de Latam Verification?", o:["4 personas","7 personas","8 personas","9 personas"], c:1, t:5},
   {q:"10. ¿Cuántos agentes tenemos actualmente en el equipo de Loyalty?", o:["8 personas","7 personas","6 personas","9 personas"], c:3, t:5},
 ];
-
 function mostrarRespuestas(idContenedor){
   const el = document.getElementById(idContenedor);
   if(el.innerHTML !== ''){ el.innerHTML = ''; return; }
@@ -230,7 +180,6 @@ function mostrarRespuestas(idContenedor){
     return `<div class="respuesta"><b>${p.q}</b><br><span class="correcta">✅ ${p.o[p.c]}</span></div>`;
   }).join('');
 }
-
 function horaPeru(){
   return new Date(new Date().toLocaleString('en-US',{timeZone:'America/Lima'}));
 }
@@ -278,7 +227,6 @@ function probarCierre(){ forzarCierreTest = true; actualizarCountdown(); loadRan
 function verGanadoresTest(){ forzarCierreTest = true; actualizarCountdown(); loadRanking(true); }
 setInterval(actualizarCountdown, 1000);
 actualizarCountdown();
-
 let nombre="", idx=0, score=0, timer;
 document.getElementById('btnStart').onclick = async ()=>{
   sonarMusica();
