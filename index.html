@@ -292,7 +292,7 @@ async function loadRanking(forzarGanadores=false){
         const medalla = i<3 ? medallas[i] : `${i+1}.`;
         const estado = (x.estado||x.Estado)==='JUGANDO' ? ' (no guardó)' : '';
         return `<div class="leader ${cls}"><span><span class="badge">${medalla}</span> ${x.nombre||x.Nombre}${estado}</span><b>${x.puntaje ?? x.Puntaje ?? 0} pts</b></div>`;
-      }).join('') + `<p style="text-align:center;color:#888;font-size:12px;margin-top:15px">Total participantes: ${todos.length}</p>`;
+      }).join('');
       document.getElementById('ranking').innerHTML='';
     }
   }catch(e){}
