@@ -74,14 +74,31 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
     <button class="btn btn-white" onclick="location.reload()">Ver Ranking</button>
   </div>
 </div>
+<iframe name="hiddenFrame" id="hiddenFrame" style="display:none"></iframe>
 <script>
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzYGolAqht7ZGlR3kQ_5Qr08LUcZyLp5R0nBUC7YlqT5dbUjh6HFAT26N9usmPEwXZPcg/exec";
 
 // ===== CAMBIA ESTO EL 3 DE DICIEMBRE =====
-// true = puedes probar hoy sin esperar al 3
-// false = solo funciona el 3 Dic hasta 6 PM (modo real)
 const MODO_TEST = true;
-let forzarCierreTest = false; // para probar cómo se ve cerrado
+let forzarCierreTest = false;
+
+// ===== ENVIO SEGURO PARA APPS SCRIPT =====
+function enviarASheet(payload){
+  return new Promise((resolve)=>{
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = SCRIPT_URL;
+    form.target = 'hiddenFrame';
+    form.style.display = 'none';
+    const input = document.createElement('input');
+    input.name = 'data';
+    input.value = JSON.stringify(payload);
+    form.appendChild(input);
+    document.body.appendChild(form);
+    form.submit();
+    setTimeout(()=>{ form.remove(); resolve(); }, 1500);
+  });
+}
 
 const PREGUNTAS = [
   {q:"1. ¿Qué exfutbolista es embajador de Betsafe?", o:["Claudio Pizarro","Ronaldinho","Cuto Guadalupe","Diego Penny"], c:3, t:15},
@@ -96,7 +113,7 @@ function horaPeru(){
 }
 function estadoConcurso(){
   if(forzarCierreTest) return 'CERRADO';
-  if(MODO_TEST) return 'ABIERTO'; // En test siempre abierto
+  if(MODO_TEST) return 'ABIERTO';
   const h = horaPeru();
   const esDia3 = (h.getDate()===3 && h.getMonth()===11);
   if(esDia3 && h.getHours() < 18) return 'ABIERTO';
@@ -108,7 +125,6 @@ function actualizarCountdown(){
   const estado = estadoConcurso();
   const el = document.getElementById('countdown');
   const h = horaPeru();
-  // Mostrar barra test
   document.getElementById('testBar').style.display = MODO_TEST ? 'block' : 'none';
   if(estado==='ABIERTO'){
     if(MODO_TEST){
@@ -138,7 +154,7 @@ function actualizarCountdown(){
 function probarCierre(){
   forzarCierreTest = true;
   actualizarCountdown();
-  loadRanking(true); // fuerza vista ganadores
+  loadRanking(true);
 }
 function verGanadoresTest(){
   forzarCierreTest = true;
@@ -157,7 +173,6 @@ document.getElementById('btnStart').onclick = async ()=>{
     document.getElementById('msg1').textContent='❌ Ya jugaste desde este dispositivo.';
     return;
   }
-  // En test, si ya jugaste te deja borrar y probar de nuevo
   if(localStorage.getItem('dia3_bloqueado') && MODO_TEST){
     if(!confirm('En TEST ya jugaste con este celular. ¿Quieres borrar tu intento anterior y probar de nuevo?')) return;
     localStorage.removeItem('dia3_bloqueado');
@@ -172,7 +187,7 @@ document.getElementById('btnStart').onclick = async ()=>{
   document.getElementById('msg1').textContent='Bloqueando tu intento...';
   localStorage.setItem('dia3_bloqueado', nombre);
   try{
-    await fetch(SCRIPT_URL,{method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({tipoConcurso:'DIA3_INICIO', nombre:nombre, puntaje:0, fecha:new Date().toLocaleString('es-PE',{timeZone:'America/Lima'})})});
+    await enviarASheet({tipoConcurso:'DIA3_INICIO', nombre:nombre, puntaje:0, fecha:new Date().toLocaleString('es-PE',{timeZone:'America/Lima'})});
   }catch(e){}
   document.getElementById('s1').classList.remove('active');
   document.getElementById('s2').classList.add('active');
@@ -208,7 +223,7 @@ document.getElementById('btnSave').onclick = async ()=>{
   if(estadoConcurso()!=='ABIERTO'){ alert('⏰ El concurso ya cerró.'); return; }
   const btn=document.getElementById('btnSave'); btn.disabled=true; btn.textContent='Guardando...';
   const payload={tipoConcurso:'DIA3_ACTUALIZAR', nombre:nombre, puntaje:score, fecha:new Date().toLocaleString('es-PE',{timeZone:'America/Lima'})};
-  try{ await fetch(SCRIPT_URL,{method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain'}, body:JSON.stringify(payload)}); alert('✅ Puntaje guardado.'); location.reload(); }
+  try{ await enviarASheet(payload); alert('✅ Puntaje guardado.'); location.reload(); }
   catch(e){ alert('Error'); btn.disabled=false; }
 };
 async function loadRanking(forzarGanadores=false){
