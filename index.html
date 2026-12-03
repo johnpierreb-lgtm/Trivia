@@ -37,6 +37,7 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
 .snowflake{position:fixed;top:-20px;color:#fff;font-size:18px;opacity:.9;pointer-events:none;z-index:1;animation:caer linear infinite}
 @keyframes caer{to{transform:translateY(110vh) rotate(360deg)}}
 .snow-header{position:absolute;top:0;left:0;right:0;font-size:14px;letter-spacing:8px;opacity:.35;color:#fff;white-space:nowrap;overflow:hidden}
+.aviso-respuestas{background:#FFF8E1;border:1px dashed #E6A200;color:#7A5A00;padding:12px;border-radius:12px;font-size:13px;text-align:center;margin-top:12px}
 </style>
 </head>
 <body>
@@ -53,7 +54,7 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
     <div id="bloqueoHora" style="display:none;text-align:center">
       <h2 id="tituloBloqueo">⏰ ¡Concurso Terminado!</h2>
       <p style="color:#666" id="textoBloqueo"></p>
-      <button class="btn btn-green" onclick="mostrarRespuestas('respuestasInicio')">📖 VER TODAS LAS RESPUESTAS</button>
+      <button class="btn btn-green btn-respuestas" onclick="mostrarRespuestas('respuestasInicio')">📖 VER TODAS LAS RESPUESTAS</button>
       <div id="respuestasInicio"></div>
     </div>
     <div id="formInicio">
@@ -61,8 +62,9 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
       <p style="color:#666;font-size:14px">❄️ Ingresa tu nombre. Solo 1 intento. Tienes 5 segundos por pregunta. Cada correcta vale 10 pts. Si sales sin guardar, igual cuenta como jugado.</p>
       <input id="nombre" placeholder="Ej: Juan Perez">
       <button class="btn btn-red" id="btnStart">🎮 EMPEZAR CONCURSO</button>
-      <button class="btn btn-green" onclick="mostrarRespuestas('respuestasInicio2')">📖 VER TODAS LAS RESPUESTAS</button>
+      <button class="btn btn-green btn-respuestas" onclick="mostrarRespuestas('respuestasInicio2')">📖 VER TODAS LAS RESPUESTAS</button>
       <div id="respuestasInicio2"></div>
+      <div class="aviso-respuestas" id="avisoRespuestasInicio">🔒 Las respuestas se podrán ver cuando finalice el concurso, a las 6:00 PM.</div>
       <p id="msg1" style="color:#C1272D;font-weight:700;text-align:center;margin-top:10px"></p>
     </div>
     <div id="ranking" style="margin-top:20px"></div>
@@ -82,8 +84,9 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
     <h2 style="text-align:center" id="finalScore">0 pts</h2>
     <p style="text-align:center;color:#666" id="finalMsg"></p>
     <button class="btn btn-red" id="btnSave">💾 GUARDAR MI PUNTAJE</button>
-    <button class="btn btn-green" onclick="mostrarRespuestas('respuestasFinal')">📖 VER TODAS LAS RESPUESTAS</button>
+    <button class="btn btn-green btn-respuestas" onclick="mostrarRespuestas('respuestasFinal')">📖 VER TODAS LAS RESPUESTAS</button>
     <div id="respuestasFinal"></div>
+    <div class="aviso-respuestas" id="avisoRespuestasFinal">🔒 Las respuestas se podrán ver cuando finalice el concurso, a las 6:00 PM.</div>
     <button class="btn btn-white" onclick="location.reload()">Ver Ranking</button>
   </div>
 </div>
@@ -126,7 +129,29 @@ const PREGUNTAS = [
   {q:"10. ¿Cuántos agentes tenemos actualmente en el equipo de Loyalty?", o:["8 personas","7 personas","6 personas","9 personas"], c:3, t:5},
 ];
 
+// === RESPUESTAS SOLO CUANDO FINALIZA EL CONCURSO ===
+function actualizarVisibilidadRespuestas(){
+  const cerrado = estadoConcurso() === 'CERRADO';
+  document.querySelectorAll('.btn-respuestas').forEach(b=>{
+    b.style.display = cerrado ? 'block' : 'none';
+  });
+  const avisoInicio = document.getElementById('avisoRespuestasInicio');
+  const avisoFinal = document.getElementById('avisoRespuestasFinal');
+  if(avisoInicio) avisoInicio.style.display = cerrado ? 'none' : 'block';
+  if(avisoFinal) avisoFinal.style.display = cerrado ? 'none' : 'block';
+  if(!cerrado){
+    ['respuestasInicio','respuestasInicio2','respuestasFinal'].forEach(id=>{
+      const el = document.getElementById(id);
+      if(el) el.innerHTML = '';
+    });
+  }
+}
+
 function mostrarRespuestas(idContenedor){
+  if(estadoConcurso() !== 'CERRADO'){
+    alert('🔒 Las respuestas solo se podrán ver cuando finalice el concurso, a las 6:00 PM.');
+    return;
+  }
   const el = document.getElementById(idContenedor);
   if(el.innerHTML !== ''){ el.innerHTML = ''; return; }
   el.innerHTML = '<h3 style="text-align:center;margin-top:15px">📖 Todas las Respuestas Correctas 🎄</h3>' + PREGUNTAS.map(p=>{
@@ -170,6 +195,7 @@ function actualizarCountdown(){
     document.getElementById('tituloBloqueo').textContent='⏰ ¡Concurso Terminado!';
     document.getElementById('textoBloqueo').textContent='El concurso cerró el 3 de Diciembre a las 6:00 PM. Estos son los ganadores:';
   }
+  actualizarVisibilidadRespuestas();
 }
 setInterval(actualizarCountdown, 1000);
 actualizarCountdown();
@@ -224,6 +250,7 @@ function endGame(){
   document.getElementById('s3').classList.add('active');
   document.getElementById('finalScore').textContent=`${score} / 100 pts`;
   document.getElementById('finalMsg').textContent= score===100 ? '¡PERFECTO! ¡Eres el ganador! 🎅' : score>=60 ? '¡Muy bien! 🎄' : score>=40 ? '¡Buen intento! ❄️' : '¡Gracias por participar! ⛄';
+  actualizarVisibilidadRespuestas();
 }
 document.getElementById('btnSave').onclick = async ()=>{
   if(estadoConcurso()!=='ABIERTO'){ alert('⏰ El concurso ya cerró.'); return; }
