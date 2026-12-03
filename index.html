@@ -42,6 +42,7 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
 .musica-bar{background:#0F1E3D;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-size:13px;font-weight:700}
 .musica-bar button{background:#C1272D;color:#fff;border:none;padding:8px 14px;border-radius:20px;font-weight:800;cursor:pointer;font-size:13px}
 .musica-bar button.pausado{background:#1E7A4C}
+.musica-bar button.error{background:#FF8C00}
 </style>
 </head>
 <body>
@@ -57,9 +58,8 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
     <span>🎵 Musica - Benny Hill Show - Jorge Rojas</span>
     <button id="btnMusica" onclick="toggleMusica()">▶️ Play</button>
   </div>
-  <audio id="audioMusica" loop preload="auto" playsinline>
-    <source src="benny.mp3" type="audio/mpeg">
-  </audio>
+  <!-- SIN src fijo aquí, lo pone el JS probando varias rutas -->
+  <audio id="audioMusica" loop preload="auto" playsinline></audio>
   <div class="countdown" id="countdown">⏰ Cargando...</div>
 
   <div class="screen active" id="s1">
@@ -107,28 +107,56 @@ const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxfaJR_-x8xpQfNVl0QY
 const MODO_TEST = true;
 let forzarCierreTest = false;
 let musicaSonando = false;
-let musicaIntentada = false;
+
+// === BUSCADOR DE MP3 - prueba varias rutas posibles ===
+const RUTAS_MP3 = ['benny.mp3','./benny.mp3','Benny.mp3','BENNY.mp3','benny.MP3','musica.mp3','Benny Hill.mp3'];
+let indiceRuta = 0;
+let rutaActual = '';
+
+function probarRutaMP3(){
+  const audio = document.getElementById('audioMusica');
+  if(indiceRuta >= RUTAS_MP3.length){
+    const btn = document.getElementById('btnMusica');
+    btn.textContent = '⚠️ MP3 no encontrado';
+    btn.classList.add('error');
+    console.log('No se encontró ningún MP3 en:', RUTAS_MP3);
+    return;
+  }
+  rutaActual = RUTAS_MP3[indiceRuta];
+  console.log('Probando MP3:', rutaActual);
+  audio.src = rutaActual;
+  audio.load();
+}
+probarRutaMP3();
+
+document.getElementById('audioMusica').addEventListener('error', ()=>{
+  console.log('Falló:', rutaActual);
+  indiceRuta++;
+  probarRutaMP3();
+}, true);
+document.getElementById('audioMusica').addEventListener('canplay', ()=>{
+  console.log('MP3 OK:', rutaActual);
+  document.getElementById('btnMusica').textContent = '▶️ Play';
+  document.getElementById('btnMusica').classList.remove('error');
+});
 
 // === MUSICA - Suena a la PRIMERA interacción ===
 function sonarMusica(){
   if(musicaSonando) return true;
   const audio = document.getElementById('audioMusica');
   const btn = document.getElementById('btnMusica');
+  if(!audio.src){ probarRutaMP3(); return false; }
   audio.volume = 1;
   audio.muted = false;
   const p = audio.play();
   if(p !== undefined){
     p.then(()=>{
       musicaSonando = true;
-      musicaIntentada = true;
       btn.textContent = '⏸️ Pausa';
       btn.classList.add('pausado');
-      // Ya sonó, quitamos los listeners de primera interacción
+      btn.classList.remove('error');
       quitarListenersPrimera();
-    }).catch(()=>{
-      // Aún bloqueado, seguimos esperando el siguiente toque
-      musicaIntentada = false;
-    });
+    }).catch(()=>{});
   }
   return false;
 }
@@ -137,7 +165,6 @@ function quitarListenersPrimera(){
     document.removeEventListener(ev, sonarMusica, true);
   });
 }
-// Apenas toques cualquier parte, suena. Esto es lo que desbloquea el audio en celular.
 ['pointerdown','touchstart','click','keydown'].forEach(ev=>{
   document.addEventListener(ev, sonarMusica, true);
 });
@@ -145,26 +172,23 @@ function quitarListenersPrimera(){
 function toggleMusica(){
   const audio = document.getElementById('audioMusica');
   const btn = document.getElementById('btnMusica');
+  if(btn.textContent.includes('no encontrado')){
+    alert('No encontré el MP3.\n\nProbé: ' + RUTAS_MP3.join(', ') + '\n\n1. Revisa que benny.mp3 esté en la MISMA carpeta que index.html\n2. Revisa que el nombre sea exactamente benny.mp3 en minúsculas\n3. En GitHub > Settings > Pages verifica Branch = main y carpeta = / (root)\n4. Prueba abrir: ' + location.href.replace(/[^\/]*$/,'') + 'benny.mp3');
+    return;
+  }
   if(!musicaSonando){
     sonarMusica();
-    // Si el navegador lo bloqueó, al menos intentamos de nuevo al tocar el botón
-    setTimeout(()=>{ if(!musicaSonando) alert('Si no suena, sube el volumen y vuelve a tocar ▶️ Play'); }, 500);
+    setTimeout(()=>{ if(!musicaSonando) alert('Si no suena, sube el volumen y vuelve a tocar ▶️ Play'); }, 600);
   } else {
     audio.pause();
     musicaSonando = false;
     btn.textContent = '▶️ Play';
     btn.classList.remove('pausado');
-    // Si pausó, volvemos a escuchar la primera interacción para reanudar
     ['pointerdown','touchstart','click','keydown'].forEach(ev=>{
       document.addEventListener(ev, sonarMusica, true);
     });
   }
 }
-// Diagnóstico: si el mp3 no carga, avisa en consola y en el botón
-document.getElementById('audioMusica').addEventListener('error', ()=>{
-  document.getElementById('btnMusica').textContent = '⚠️ MP3 no encontrado';
-  console.log('ERROR: no se pudo cargar benny.mp3, revisa que esté en la misma carpeta que index.html');
-}, true);
 
 // NIEVE CAYENDO
 (function(){
@@ -204,10 +228,7 @@ const PREGUNTAS = [
 
 function mostrarRespuestas(idContenedor){
   const el = document.getElementById(idContenedor);
-  if(el.innerHTML !== ''){
-    el.innerHTML = '';
-    return;
-  }
+  if(el.innerHTML !== ''){ el.innerHTML = ''; return; }
   el.innerHTML = '<h3 style="text-align:center;margin-top:15px">📖 Todas las Respuestas Correctas 🎄</h3>' + PREGUNTAS.map(p=>{
     return `<div class="respuesta"><b>${p.q}</b><br><span class="correcta">✅ ${p.o[p.c]}</span></div>`;
   }).join('');
@@ -256,22 +277,13 @@ function actualizarCountdown(){
     document.getElementById('textoBloqueo').textContent='El concurso cerró el 3 de Diciembre a las 6:00 PM. Estos son los ganadores:';
   }
 }
-function probarCierre(){
-  forzarCierreTest = true;
-  actualizarCountdown();
-  loadRanking(true);
-}
-function verGanadoresTest(){
-  forzarCierreTest = true;
-  actualizarCountdown();
-  loadRanking(true);
-}
+function probarCierre(){ forzarCierreTest = true; actualizarCountdown(); loadRanking(true); }
+function verGanadoresTest(){ forzarCierreTest = true; actualizarCountdown(); loadRanking(true); }
 setInterval(actualizarCountdown, 1000);
 actualizarCountdown();
 
 let nombre="", idx=0, score=0, timer;
 document.getElementById('btnStart').onclick = async ()=>{
-  // ¡IMPORTANTE! Sonar ANTES de cualquier await, dentro del mismo click
   sonarMusica();
   if(estadoConcurso()!=='ABIERTO'){ alert('Solo se puede jugar el 3 de Diciembre hasta las 6:00 PM'); return; }
   nombre = document.getElementById('nombre').value.trim();
