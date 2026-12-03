@@ -107,11 +107,11 @@ const MODO_TEST = true;
 let forzarCierreTest = false;
 let musicaSonando = false;
 
-// === MUSICA - LINK DIRECTO RAW QUE SI FUNCIONA ===
+// === MUSICA - CATBOX - TU LINK REAL ===
 const RUTAS_MP3 = [
+  'https://files.catbox.moe/zuvx6j.mp3',
   'https://raw.githubusercontent.com/johnbarandiaran/concurso-dia3/main/benny.mp3',
-  'benny.mp3',
-  './benny.mp3'
+  'benny.mp3'
 ];
 let indiceRuta = 0;
 let rutaActual = '';
@@ -171,7 +171,7 @@ function toggleMusica(){
   const audio = document.getElementById('audioMusica');
   const btn = document.getElementById('btnMusica');
   if(btn.textContent.includes('no encontrado')){
-    alert('No encontré el MP3. Revisa que benny.mp3 esté en la rama main y crea el archivo .nojekyll');
+    alert('No encontré el MP3.');
     return;
   }
   if(!musicaSonando){
