@@ -39,6 +39,9 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
 .snowflake{position:fixed;top:-20px;color:#fff;font-size:18px;opacity:.9;pointer-events:none;z-index:1;animation:caer linear infinite}
 @keyframes caer{to{transform:translateY(110vh) rotate(360deg)}}
 .snow-header{position:absolute;top:0;left:0;right:0;font-size:14px;letter-spacing:8px;opacity:.35;color:#fff;white-space:nowrap;overflow:hidden}
+.musica-bar{background:#0F1E3D;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-size:13px;font-weight:700}
+.musica-bar button{background:#C1272D;color:#fff;border:none;padding:8px 14px;border-radius:20px;font-weight:800;cursor:pointer;font-size:13px}
+.musica-bar button.pausado{background:#1E7A4C}
 </style>
 </head>
 <body>
@@ -50,6 +53,13 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
     <h1>🎄 DÍA 3 - <span>GAMING TRIVIA</span> 🎄</h1>
     <p>❄️ La Valeta • Advent Calendar • Solo 3 de Diciembre - Hasta las 6:00 PM ❄️</p>
   </div>
+  <div class="musica-bar">
+    <span>🎵 Musica - Benny Hill Show - Jorge Rojas</span>
+    <button id="btnMusica" onclick="toggleMusica()">▶️ Play</button>
+  </div>
+  <audio id="audioMusica" loop preload="auto">
+    <source src="benny.mp3" type="audio/mpeg">
+  </audio>
   <div class="countdown" id="countdown">⏰ Cargando...</div>
 
   <div class="screen active" id="s1">
@@ -62,7 +72,7 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
     </div>
     <div id="formInicio">
       <h3>🎅 ¡Bienvenido!</h3>
-      <p style="color:#666;font-size:14px">❄️ Ingresa tu nombre. Solo 1 intento. Tienes 7 segundos por pregunta. Cada correcta vale 10 pts. Si sales sin guardar, igual cuenta como jugado.</p>
+      <p style="color:#666;font-size:14px">❄️ Ingresa tu nombre. Solo 1 intento. Tienes 5 segundos por pregunta. Cada correcta vale 10 pts. Si sales sin guardar, igual cuenta como jugado.</p>
       <input id="nombre" placeholder="Ej: Test Juan">
       <button class="btn btn-red" id="btnStart">🎮 EMPEZAR CONCURSO</button>
       <button class="btn btn-white" onclick="probarCierre()">🧪 PROBAR CÓMO SE VE A LAS 6 PM</button>
@@ -79,7 +89,7 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
     <div class="timer"><div class="timer-bar" id="timerBar"></div></div>
     <h3 id="pregunta" style="min-height:50px"></h3>
     <div id="opciones"></div>
-    <p style="text-align:center;color:#888;font-size:12px;margin-top:10px">⏱️ 7 segundos por pregunta • 10 pts por acierto ❄️</p>
+    <p style="text-align:center;color:#888;font-size:12px;margin-top:10px">⏱️ 5 segundos por pregunta • 10 pts por acierto ❄️</p>
   </div>
 
   <div class="screen" id="s3">
@@ -96,6 +106,24 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxfaJR_-x8xpQfNVl0QYj-s0GSJlKv2EN0doGw91SR_9LwLlvRy6hoo_ecdWqJJeznSjg/exec";
 const MODO_TEST = true;
 let forzarCierreTest = false;
+let musicaSonando = false;
+
+// MUSICA - Benny Hill Show - Jorge Rojas
+function toggleMusica(){
+  const audio = document.getElementById('audioMusica');
+  const btn = document.getElementById('btnMusica');
+  if(!musicaSonando){
+    audio.play().catch(()=>{ alert('Dale de nuevo a Play para activar la música'); });
+    musicaSonando = true;
+    btn.textContent = '⏸️ Pausa';
+    btn.classList.add('pausado');
+  } else {
+    audio.pause();
+    musicaSonando = false;
+    btn.textContent = '▶️ Play';
+    btn.classList.remove('pausado');
+  }
+}
 
 // NIEVE CAYENDO
 (function(){
@@ -121,16 +149,16 @@ async function enviarASheet(payload){
 }
 
 const PREGUNTAS = [
-  {q:"1. ¿Qué exfutbolista es embajador de Betsafe?", o:["Claudio Pizarro","Ronaldinho","Cuto Guadalupe","Diego Penny"], c:3, t:7},
-  {q:"2. ¿Cómo se llama el juego de Jazmín Pinedo?", o:["20 Bulky Fruits","10 Bulky Fruits","30 Bulky Fruits","40 Bulky Fruits"], c:0, t:7},
-  {q:"3. ¿Qué deporte peruano auspicia Betsson?", o:["Liga 1","Copa Perú","Liga Peruana de Vóley","Liga 2"], c:2, t:7},
-  {q:"4. ¿Cuáles son los tres valores principales de nuestra empresa?", o:["Passion for Gaming, Fair Play y Team Work.","Passion for Winning, Fair Gaming y Team Performance.","Passion for Sports, Fair Competition y Team Spirit.","Gaming Passion, Play Fair y Team Collaboration."], c:0, t:7},
-  {q:"5. ¿Quién es el embajador de Inkabet?", o:["Julinho","Checho Ibarra","George Forsyth","Paolo Guerrero"], c:1, t:7},
-  {q:"6. ¿Qué tema se tocó en el TOTM del mes de septiembre?", o:["Casino","Sport books","Softy Skill","Responsable Gaming"], c:3, t:7},
-  {q:"7. ¿Qué juego promocionó Paolo Guerrero en televisión?", o:["Pirots 5","Pirots 4","Pirots 3","Pirots 2"], c:0, t:7},
-  {q:"8. ¿Cuántas personas conforman el equipo de Q&T?", o:["10 personas","12 personas","11 personas","13 personas"], c:3, t:7},
-  {q:"9. ¿Cuántas personas conforman el equipo de Latam Verification?", o:["4 personas","7 personas","8 personas","9 personas"], c:1, t:7},
-  {q:"10. ¿Cuántos agentes tenemos actualmente en el equipo de Loyalty?", o:["8 personas","7 personas","6 personas","9 personas"], c:3, t:7},
+  {q:"1. ¿Qué exfutbolista es embajador de Betsafe?", o:["Claudio Pizarro","Ronaldinho","Cuto Guadalupe","Diego Penny"], c:3, t:5},
+  {q:"2. ¿Cómo se llama el juego de Jazmín Pinedo?", o:["20 Bulky Fruits","10 Bulky Fruits","30 Bulky Fruits","40 Bulky Fruits"], c:0, t:5},
+  {q:"3. ¿Qué deporte peruano auspicia Betsson?", o:["Liga 1","Copa Perú","Liga Peruana de Vóley","Liga 2"], c:2, t:5},
+  {q:"4. ¿Cuáles son los tres valores principales de nuestra empresa?", o:["Passion for Gaming, Fair Play y Team Work.","Passion for Winning, Fair Gaming y Team Performance.","Passion for Sports, Fair Competition y Team Spirit.","Gaming Passion, Play Fair y Team Collaboration."], c:0, t:5},
+  {q:"5. ¿Quién es el embajador de Inkabet?", o:["Julinho","Checho Ibarra","George Forsyth","Paolo Guerrero"], c:1, t:5},
+  {q:"6. ¿Qué tema se tocó en el TOTM del mes de septiembre?", o:["Casino","Sport books","Softy Skill","Responsable Gaming"], c:3, t:5},
+  {q:"7. ¿Qué juego promocionó Paolo Guerrero en televisión?", o:["Pirots 5","Pirots 4","Pirots 3","Pirots 2"], c:0, t:5},
+  {q:"8. ¿Cuántas personas conforman el equipo de Q&T?", o:["10 personas","12 personas","11 personas","13 personas"], c:3, t:5},
+  {q:"9. ¿Cuántas personas conforman el equipo de Latam Verification?", o:["4 personas","7 personas","8 personas","9 personas"], c:1, t:5},
+  {q:"10. ¿Cuántos agentes tenemos actualmente en el equipo de Loyalty?", o:["8 personas","7 personas","6 personas","9 personas"], c:3, t:5},
 ];
 
 function mostrarRespuestas(idContenedor){
@@ -228,6 +256,8 @@ document.getElementById('btnStart').onclick = async ()=>{
   document.getElementById('s1').classList.remove('active');
   document.getElementById('s2').classList.add('active');
   idx=0; score=0; showQ();
+  const audio = document.getElementById('audioMusica');
+  if(!musicaSonando){ audio.play().catch(()=>{}); musicaSonando=true; document.getElementById('btnMusica').textContent='⏸️ Pausa'; document.getElementById('btnMusica').classList.add('pausado'); }
 };
 function showQ(){
   if(estadoConcurso()!=='ABIERTO'){ alert('⏰ Se acabó el tiempo'); location.reload(); return; }
