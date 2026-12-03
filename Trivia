@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[TEST] Concurso Día 3 - La Valeta</title>
+<style>
+*{box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+body{margin:0;background:#111;color:#fff;display:flex;justify-content:center;padding:15px}
+.game{width:100%;max-width:480px;background:#fff;color:#111;border-radius:20px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.header{background:#c91f32;color:#fff;padding:18px;text-align:center}
+.header h1{margin:0;font-size:20px}
+.header p{margin:5px 0 0;font-size:13px;opacity:.9}
+.screen{padding:20px;display:none}
+.screen.active{display:block}
+input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size:16px}
+.btn{width:100%;padding:14px;border:none;border-radius:12px;font-weight:800;font-size:16px;cursor:pointer;margin-top:12px}
+.btn-red{background:#c91f32;color:#fff}
+.btn-white{background:#fff;color:#111;border:1px solid #ddd}
+.btn-test{background:#FFD700;color:#111}
+.option{background:#f7f7f7;border:2px solid #eee;padding:14px;border-radius:12px;margin-top:10px;cursor:pointer;font-weight:700}
+.option:hover{border-color:#c91f32;background:#fff2f2}
+.timer{height:8px;background:#eee;border-radius:10px;overflow:hidden;margin:12px 0}
+.timer-bar{height:100%;width:100%;background:#00b8c4;transition:width 0.1s linear}
+.score-box{display:flex;justify-content:space-between;font-weight:800;margin-bottom:10px}
+.leader{padding:12px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center}
+.leader b{color:#c91f32}
+.leader.top1{background:#FFF8DC;border:2px solid #FFD700;border-radius:12px;margin-bottom:8px}
+.leader.top2{background:#F8F8F8;border:1px solid #C0C0C0;border-radius:12px;margin-bottom:8px}
+.leader.top3{background:#FFF5EE;border:1px solid #CD7F32;border-radius:12px;margin-bottom:8px}
+.badge{font-size:20px}
+.countdown{background:#111;color:#FFD700;text-align:center;padding:10px;font-weight:800;font-size:14px}
+.test-bar{background:#FFD700;color:#111;text-align:center;padding:10px;font-weight:800;font-size:13px}
+</style>
+</head>
+<body>
+<div class="game">
+  <div class="test-bar" id="testBar">🧪 MODO TEST - Puedes jugar ahora para probar</div>
+  <div class="header">
+    <h1>🏆 DÍA 3 - GAMING TRIVIA</h1>
+    <p>Solo 3 de Diciembre - Hasta las 6:00 PM</p>
+  </div>
+  <div class="countdown" id="countdown">⏰ Cargando...</div>
+
+  <div class="screen active" id="s1">
+    <div id="bloqueoHora" style="display:none;text-align:center">
+      <h2 id="tituloBloqueo">⏰ ¡Concurso Terminado!</h2>
+      <p style="color:#666" id="textoBloqueo"></p>
+      <button class="btn btn-test" onclick="verGanadoresTest()">🏆 VER GANADORES (TEST)</button>
+    </div>
+    <div id="formInicio">
+      <h3>¡Bienvenido!</h3>
+      <p style="color:#666;font-size:14px">Ingresa tu nombre. Solo 1 intento. Si sales sin guardar, igual cuenta como jugado.</p>
+      <input id="nombre" placeholder="Ej: Test Juan">
+      <button class="btn btn-red" id="btnStart">🎮 EMPEZAR CONCURSO</button>
+      <button class="btn btn-white" onclick="probarCierre()">🧪 PROBAR CÓMO SE VE A LAS 6 PM</button>
+      <p id="msg1" style="color:#c91f32;font-weight:700;text-align:center;margin-top:10px"></p>
+    </div>
+    <div id="ranking" style="margin-top:20px"></div>
+    <div id="ganadoresFull" style="margin-top:20px"></div>
+  </div>
+
+  <div class="screen" id="s2">
+    <div class="score-box"><span id="qNum">1/5</span><span id="score">0 pts</span></div>
+    <div class="timer"><div class="timer-bar" id="timerBar"></div></div>
+    <h3 id="pregunta" style="min-height:50px"></h3>
+    <div id="opciones"></div>
+  </div>
+
+  <div class="screen" id="s3">
+    <h2 style="text-align:center" id="finalScore">0 pts</h2>
+    <p style="text-align:center;color:#666" id="finalMsg"></p>
+    <button class="btn btn-red" id="btnSave">💾 GUARDAR MI PUNTAJE</button>
+    <button class="btn btn-white" onclick="location.reload()">Ver Ranking</button>
+  </div>
+</div>
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzYGolAqht7ZGlR3kQ_5Qr08LUcZyLp5R0nBUC7YlqT5dbUjh6HFAT26N9usmPEwXZPcg/exec";
+
+// ===== CAMBIA ESTO EL 3 DE DICIEMBRE =====
+// true = puedes probar hoy sin esperar al 3
+// false = solo funciona el 3 Dic hasta 6 PM (modo real)
+const MODO_TEST = true;
+let forzarCierreTest = false; // para probar cómo se ve cerrado
+
+const PREGUNTAS = [
+  {q:"1. ¿Qué exfutbolista es embajador de Betsafe?", o:["Claudio Pizarro","Ronaldinho","Cuto Guadalupe","Diego Penny"], c:3, t:15},
+  {q:"2. ¿Cómo se llama el juego de Jazmín Pinedo?", o:["20 Bulky Fruits","10 Bulky Fruits","30 Bulky Fruits","40 Bulky Fruits"], c:0, t:15},
+  {q:"3. ¿Qué deporte peruano auspicia Betsson?", o:["Liga 1","Copa Perú","Liga Peruana de Vóley","Liga 2"], c:2, t:15},
+  {q:"4. ¿Cuáles son los tres valores principales de nuestra empresa?", o:["Passion for Gaming, Fair Play y Team Work.","Passion for Winning, Fair Gaming y Team Performance.","Passion for Sports, Fair Competition y Team Spirit.","Gaming Passion, Play Fair y Team Collaboration."], c:0, t:20},
+  {q:"5. ¿Quién es el embajador de Inkabet?", o:["Julinho","Checho Ibarra","George Forsyth","Paolo Guerrero"], c:1, t:15},
+];
+
+function horaPeru(){
+  return new Date(new Date().toLocaleString('en-US',{timeZone:'America/Lima'}));
+}
+function estadoConcurso(){
+  if(forzarCierreTest) return 'CERRADO';
+  if(MODO_TEST) return 'ABIERTO'; // En test siempre abierto
+  const h = horaPeru();
+  const esDia3 = (h.getDate()===3 && h.getMonth()===11);
+  if(esDia3 && h.getHours() < 18) return 'ABIERTO';
+  if(esDia3 && h.getHours() >= 18) return 'CERRADO';
+  if(h < new Date(h.getFullYear(),11,3)) return 'NO_ABRE';
+  return 'CERRADO';
+}
+function actualizarCountdown(){
+  const estado = estadoConcurso();
+  const el = document.getElementById('countdown');
+  const h = horaPeru();
+  // Mostrar barra test
+  document.getElementById('testBar').style.display = MODO_TEST ? 'block' : 'none';
+  if(estado==='ABIERTO'){
+    if(MODO_TEST){
+      el.textContent = '🧪 MODO TEST - Abierto para probar (Real: 3 Dic hasta 6 PM)';
+    } else {
+      const faltaH = 17 - h.getHours();
+      const faltaM = 59 - h.getMinutes();
+      const faltaS = 59 - h.getSeconds();
+      el.textContent = `⏰ Cierra hoy a las 6:00 PM - Falta ${faltaH}h ${faltaM}m ${faltaS}s`;
+    }
+    document.getElementById('formInicio').style.display='block';
+    document.getElementById('bloqueoHora').style.display='none';
+  } else if(estado==='NO_ABRE'){
+    el.textContent = '🔒 Abre el 3 de Diciembre - Hasta las 6:00 PM';
+    document.getElementById('formInicio').style.display='none';
+    document.getElementById('bloqueoHora').style.display='block';
+    document.getElementById('tituloBloqueo').textContent='🔒 Aún no abre';
+    document.getElementById('textoBloqueo').textContent='El concurso abre solo el 3 de Diciembre hasta las 6:00 PM.';
+  } else if(estado==='CERRADO'){
+    el.textContent = '⏰ CONCURSO CERRADO - 3 Dic 6:00 PM';
+    document.getElementById('formInicio').style.display='none';
+    document.getElementById('bloqueoHora').style.display='block';
+    document.getElementById('tituloBloqueo').textContent='⏰ ¡Concurso Terminado!';
+    document.getElementById('textoBloqueo').textContent='El concurso cerró el 3 de Diciembre a las 6:00 PM. Estos son los ganadores:';
+  }
+}
+function probarCierre(){
+  forzarCierreTest = true;
+  actualizarCountdown();
+  loadRanking(true); // fuerza vista ganadores
+}
+function verGanadoresTest(){
+  forzarCierreTest = true;
+  actualizarCountdown();
+  loadRanking(true);
+}
+setInterval(actualizarCountdown, 1000);
+actualizarCountdown();
+
+let nombre="", idx=0, score=0, timer;
+document.getElementById('btnStart').onclick = async ()=>{
+  if(estadoConcurso()!=='ABIERTO'){ alert('Solo se puede jugar el 3 de Diciembre hasta las 6:00 PM'); return; }
+  nombre = document.getElementById('nombre').value.trim();
+  if(nombre.length<3){ document.getElementById('msg1').textContent='Escribe tu nombre completo'; return; }
+  if(localStorage.getItem('dia3_bloqueado') && !MODO_TEST){
+    document.getElementById('msg1').textContent='❌ Ya jugaste desde este dispositivo.';
+    return;
+  }
+  // En test, si ya jugaste te deja borrar y probar de nuevo
+  if(localStorage.getItem('dia3_bloqueado') && MODO_TEST){
+    if(!confirm('En TEST ya jugaste con este celular. ¿Quieres borrar tu intento anterior y probar de nuevo?')) return;
+    localStorage.removeItem('dia3_bloqueado');
+  }
+  document.getElementById('msg1').textContent='Verificando...';
+  try{
+    const r = await fetch(SCRIPT_URL + '?concurso=dia3&check='+encodeURIComponent(nombre)+'&t='+Date.now());
+    const d = await r.json();
+    if(d.existe && !MODO_TEST){ document.getElementById('msg1').textContent='❌ Este nombre ya participó. Solo 1 vez.'; return; }
+    if(d.no_abre || d.cerrado){ if(!MODO_TEST){ document.getElementById('msg1').textContent='⏰ Fuera de horario: Solo 3 Dic hasta 6 PM.'; return; } }
+  }catch(e){}
+  document.getElementById('msg1').textContent='Bloqueando tu intento...';
+  localStorage.setItem('dia3_bloqueado', nombre);
+  try{
+    await fetch(SCRIPT_URL,{method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({tipoConcurso:'DIA3_INICIO', nombre:nombre, puntaje:0, fecha:new Date().toLocaleString('es-PE',{timeZone:'America/Lima'})})});
+  }catch(e){}
+  document.getElementById('s1').classList.remove('active');
+  document.getElementById('s2').classList.add('active');
+  idx=0; score=0; showQ();
+};
+function showQ(){
+  if(estadoConcurso()!=='ABIERTO'){ alert('⏰ Se acabó el tiempo'); location.reload(); return; }
+  if(idx>=PREGUNTAS.length){ endGame(); return; }
+  const p = PREGUNTAS[idx];
+  document.getElementById('qNum').textContent=`${idx+1}/${PREGUNTAS.length}`;
+  document.getElementById('score').textContent=`${score} pts`;
+  document.getElementById('pregunta').textContent=p.q;
+  const cont=document.getElementById('opciones'); cont.innerHTML='';
+  p.o.forEach((op,i)=>{
+    const div=document.createElement('div'); div.className='option'; div.textContent=op;
+    div.onclick=()=>{ clearInterval(timer); if(i===p.c) score+=20; idx++; showQ(); };
+    cont.appendChild(div);
+  });
+  let total=p.t*10; let left=total;
+  document.getElementById('timerBar').style.width='100%';
+  timer=setInterval(()=>{
+    left--; document.getElementById('timerBar').style.width=(left/total*100)+'%';
+    if(left<=0){ clearInterval(timer); idx++; showQ(); }
+  },100);
+}
+function endGame(){
+  document.getElementById('s2').classList.remove('active');
+  document.getElementById('s3').classList.add('active');
+  document.getElementById('finalScore').textContent=`${score} / 100 pts`;
+  document.getElementById('finalMsg').textContent= score===100 ? '¡PERFECTO! ¡Eres el ganador!' : score>=60 ? '¡Muy bien!' : score>=40 ? '¡Buen intento!' : '¡Gracias por participar!';
+}
+document.getElementById('btnSave').onclick = async ()=>{
+  if(estadoConcurso()!=='ABIERTO'){ alert('⏰ El concurso ya cerró.'); return; }
+  const btn=document.getElementById('btnSave'); btn.disabled=true; btn.textContent='Guardando...';
+  const payload={tipoConcurso:'DIA3_ACTUALIZAR', nombre:nombre, puntaje:score, fecha:new Date().toLocaleString('es-PE',{timeZone:'America/Lima'})};
+  try{ await fetch(SCRIPT_URL,{method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain'}, body:JSON.stringify(payload)}); alert('✅ Puntaje guardado.'); location.reload(); }
+  catch(e){ alert('Error'); btn.disabled=false; }
+};
+async function loadRanking(forzarGanadores=false){
+  try{
+    const r=await fetch(SCRIPT_URL+'?concurso=dia3&t='+Date.now());
+    let data=await r.json(); if(data.data) data=data.data;
+    if(!Array.isArray(data)) return;
+    const todos = data.filter(x=>x.nombre||x.Nombre).sort((a,b)=>(b.puntaje||b.Puntaje||0)-(a.puntaje||a.Puntaje||0));
+    if(todos.length===0) return;
+    const mostrarGanadores = forzarGanadores || estadoConcurso()==='CERRADO';
+    if(!mostrarGanadores){
+      const top=todos.slice(0,5);
+      document.getElementById('ranking').innerHTML='<h4>🏆 Ranking en vivo (Top 5)</h4>'+top.map((x,i)=>`<div class="leader"><span>${i+1}. ${x.nombre||x.Nombre}</span><b>${x.puntaje||x.Puntaje} pts</b></div>`).join('');
+      document.getElementById('ganadoresFull').innerHTML='';
+    } else {
+      const medallas=['🥇','🥈','🥉'];
+      document.getElementById('ganadoresFull').innerHTML = '<h3 style="text-align:center">🏆 GANADORES - DÍA 3 - 3 DIC 🏆</h3>' + todos.map((x,i)=>{
+        const cls = i===0?'top1':i===1?'top2':i===2?'top3':'';
+        const medalla = i<3 ? medallas[i] : `${i+1}.`;
+        const estado = (x.estado||x.Estado)==='JUGANDO' ? ' (no guardó)' : '';
+        return `<div class="leader ${cls}"><span><span class="badge">${medalla}</span> ${x.nombre||x.Nombre}${estado}</span><b>${x.puntaje||x.Puntaje} pts</b></div>`;
+      }).join('') + `<p style="text-align:center;color:#888;font-size:12px;margin-top:15px">Total participantes: ${todos.length}</p>`;
+      document.getElementById('ranking').innerHTML='';
+    }
+  }catch(e){}
+}
+loadRanking();
+setInterval(()=>loadRanking(), 15000);
+</script>
+</body>
+</html>
