@@ -58,7 +58,6 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
     <span>🎵 Musica - Benny Hill Show - Jorge Rojas</span>
     <button id="btnMusica" onclick="toggleMusica()">▶️ Play</button>
   </div>
-  <!-- SIN src fijo aquí, lo pone el JS probando varias rutas -->
   <audio id="audioMusica" loop preload="auto" playsinline></audio>
   <div class="countdown" id="countdown">⏰ Cargando...</div>
 
@@ -108,8 +107,12 @@ const MODO_TEST = true;
 let forzarCierreTest = false;
 let musicaSonando = false;
 
-// === BUSCADOR DE MP3 - prueba varias rutas posibles ===
-const RUTAS_MP3 = ['benny.mp3','./benny.mp3','Benny.mp3','BENNY.mp3','benny.MP3','musica.mp3','Benny Hill.mp3'];
+// === MUSICA - LINK DIRECTO RAW QUE SI FUNCIONA ===
+const RUTAS_MP3 = [
+  'https://raw.githubusercontent.com/johnbarandiaran/concurso-dia3/main/benny.mp3',
+  'benny.mp3',
+  './benny.mp3'
+];
 let indiceRuta = 0;
 let rutaActual = '';
 
@@ -119,28 +122,23 @@ function probarRutaMP3(){
     const btn = document.getElementById('btnMusica');
     btn.textContent = '⚠️ MP3 no encontrado';
     btn.classList.add('error');
-    console.log('No se encontró ningún MP3 en:', RUTAS_MP3);
     return;
   }
   rutaActual = RUTAS_MP3[indiceRuta];
-  console.log('Probando MP3:', rutaActual);
   audio.src = rutaActual;
   audio.load();
 }
 probarRutaMP3();
 
 document.getElementById('audioMusica').addEventListener('error', ()=>{
-  console.log('Falló:', rutaActual);
   indiceRuta++;
   probarRutaMP3();
 }, true);
 document.getElementById('audioMusica').addEventListener('canplay', ()=>{
-  console.log('MP3 OK:', rutaActual);
   document.getElementById('btnMusica').textContent = '▶️ Play';
   document.getElementById('btnMusica').classList.remove('error');
 });
 
-// === MUSICA - Suena a la PRIMERA interacción ===
 function sonarMusica(){
   if(musicaSonando) return true;
   const audio = document.getElementById('audioMusica');
@@ -173,7 +171,7 @@ function toggleMusica(){
   const audio = document.getElementById('audioMusica');
   const btn = document.getElementById('btnMusica');
   if(btn.textContent.includes('no encontrado')){
-    alert('No encontré el MP3.\n\nProbé: ' + RUTAS_MP3.join(', ') + '\n\n1. Revisa que benny.mp3 esté en la MISMA carpeta que index.html\n2. Revisa que el nombre sea exactamente benny.mp3 en minúsculas\n3. En GitHub > Settings > Pages verifica Branch = main y carpeta = / (root)\n4. Prueba abrir: ' + location.href.replace(/[^\/]*$/,'') + 'benny.mp3');
+    alert('No encontré el MP3. Revisa que benny.mp3 esté en la rama main y crea el archivo .nojekyll');
     return;
   }
   if(!musicaSonando){
@@ -207,7 +205,6 @@ function toggleMusica(){
   }
 })();
 
-// ENVIO POR GET - es el que si funciona
 async function enviarASheet(payload){
   const url = SCRIPT_URL + '?tipoConcurso=' + encodeURIComponent(payload.tipoConcurso) + '&nombre=' + encodeURIComponent(payload.nombre) + '&puntaje=' + encodeURIComponent(payload.puntaje) + '&fecha=' + encodeURIComponent(payload.fecha) + '&t=' + Date.now();
   await fetch(url);
