@@ -50,6 +50,9 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
   </div>
   <div class="countdown" id="countdown">⏰ Cargando...</div>
 
+  <!-- MUSICA OCULTA - suena sola, sin barra visible -->
+  <audio id="audioMusica" loop preload="auto" playsinline style="display:none"></audio>
+
   <div class="screen active" id="s1">
     <div id="bloqueoHora" style="display:none;text-align:center">
       <h2 id="tituloBloqueo">⏰ ¡Concurso Terminado!</h2>
@@ -94,6 +97,40 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxfaJR_-x8xpQfNVl0QYj-s0GSJlKv2EN0doGw91SR_9LwLlvRy6hoo_ecdWqJJeznSjg/exec";
 const MODO_TEST = false;
 
+// === MUSICA OCULTA - USA TU NOMBRE REAL DE ARCHIVO ===
+let musicaSonando = false;
+const RUTAS_MP3 = [
+  'https://raw.githubusercontent.com/johnbarandiaran/concurso-dia3/main/Musica%20-%20Benny%20Hill%20Show%20-%20Jorge%20Rojas.mp3',
+  'https://files.catbox.moe/zuvx6j.mp3'
+];
+let indiceRuta = 0;
+function cargarMusica(){
+  const audio = document.getElementById('audioMusica');
+  if(indiceRuta >= RUTAS_MP3.length) return;
+  audio.src = RUTAS_MP3[indiceRuta];
+  audio.load();
+}
+cargarMusica();
+document.getElementById('audioMusica').addEventListener('error', ()=>{
+  indiceRuta++;
+  cargarMusica();
+  if(musicaSonando) sonarMusica();
+}, true);
+
+function sonarMusica(){
+  if(musicaSonando) return;
+  const audio = document.getElementById('audioMusica');
+  audio.volume = 1;
+  audio.muted = false;
+  audio.play().then(()=>{
+    musicaSonando = true;
+  }).catch(()=>{});
+}
+// Suena al primer toque en cualquier parte
+['pointerdown','touchstart','click','keydown'].forEach(ev=>{
+  document.addEventListener(ev, sonarMusica, true);
+});
+
 // NIEVE CAYENDO
 (function(){
   const cont = document.getElementById('nieve');
@@ -129,7 +166,6 @@ const PREGUNTAS = [
   {q:"10. ¿Cuántos agentes tenemos actualmente en el equipo de Loyalty?", o:["8 personas","7 personas","6 personas","9 personas"], c:3, t:5},
 ];
 
-// === RESPUESTAS SOLO CUANDO FINALIZA EL CONCURSO ===
 function actualizarVisibilidadRespuestas(){
   const cerrado = estadoConcurso() === 'CERRADO';
   document.querySelectorAll('.btn-respuestas').forEach(b=>{
@@ -202,6 +238,7 @@ actualizarCountdown();
 
 let nombre="", idx=0, score=0, timer;
 document.getElementById('btnStart').onclick = async ()=>{
+  sonarMusica();
   if(estadoConcurso()!=='ABIERTO'){ alert('Solo se puede jugar el 3 de Diciembre hasta las 6:00 PM'); return; }
   nombre = document.getElementById('nombre').value.trim();
   if(nombre.length<3){ document.getElementById('msg1').textContent='Escribe tu nombre completo'; return; }
@@ -253,6 +290,7 @@ function endGame(){
   actualizarVisibilidadRespuestas();
 }
 document.getElementById('btnSave').onclick = async ()=>{
+  sonarMusica();
   if(estadoConcurso()!=='ABIERTO'){ alert('⏰ El concurso ya cerró.'); return; }
   const btn=document.getElementById('btnSave'); btn.disabled=true; btn.textContent='Guardando...';
   const payload={tipoConcurso:'DIA3_ACTUALIZAR', nombre:nombre, puntaje:score, fecha:new Date().toLocaleString('es-PE',{timeZone:'America/Lima'})};
